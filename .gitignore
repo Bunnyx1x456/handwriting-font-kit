@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+demo_project/
+# personal data: photos, samples and built fonts never enter the repository
+project/photos/*
+!project/photos/.gitkeep
+project/data/
+project/work/
+project/out/

@@ -1,0 +1,10 @@
+numpy
+scipy
+opencv-python-headless
+scikit-image
+Pillow
+fonttools
+cairocffi
+imagequant
+opentype-sanitizer
+uharfbuzz
