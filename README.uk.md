@@ -58,3 +58,7 @@ FONT_PROJECT=$PWD/demo_project python3 pipeline/build.py
 Оцифровуйте лише власний почерк або чужий за згодою людини. Підписи не оцифровуються.
 
 Ідея, набір зразків, їх перегляд і перевірка у Word: [Bunnyx1x456](https://github.com/Bunnyx1x456). Код написаний разом із Claude (Anthropic).
+
+## Ліцензія
+
+[MIT](LICENSE)

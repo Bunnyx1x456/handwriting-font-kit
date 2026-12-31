@@ -79,3 +79,7 @@ Digitise only your own handwriting, or someone else's with their consent. Signat
 ## Credits
 
 Concept, handwriting dataset, review of samples and testing in Word: [Bunnyx1x456](https://github.com/Bunnyx1x456). The code was written with Claude (Anthropic).
+
+## License
+
+[MIT](LICENSE)
