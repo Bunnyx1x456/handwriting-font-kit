@@ -308,6 +308,17 @@ def pen(c, q, w=PEN, closed=False):
 ZL = {"l": [(0, 4), (-3, 8)], "m": [(10, 16), (6, 20), (0, 25)], "h": [(20, 26), (14, 30), (6, 30)]}
 
 
+def overhang(ch, c):
+    """How far a crossbar (t) reaches to the left of the entry point. lower() then adds a short stroke from the previous letter
+    to the stem; at the beginning of a word that stroke must not appear (see mkfont.job)."""
+    e = EN.get(ch, "m")
+    if e not in "mh":
+        return 0
+    c = C(c.m, c.ox, c.oy)
+    shift(c, left(c, ZL[e]))
+    return max(0, -4.5 - left(c, [(16, 31)] if e == "m" else [(5, 18)]))
+
+
 def lower(ch, c, rng, ini=False):
     """returns dict form-> (canvas, advance px)"""
     e = EN.get(ch, "m")
@@ -320,12 +331,10 @@ def lower(ch, c, rng, ini=False):
         ov = (np.where(c.m.any(0))[0].min() - c.ox) / S
         if ov < -7:
             shift(c, ov + 7)
-    if e in "mh" and not ini:
-        ov = left(c, [(16, 31)] if e == "m" else [(5, 18)])
-        if ov < -4.5:
-            d = -4.5 - ov
-            shift(c, -d)
-            pen(c, np.array([[0.2, YT[e] - 0.6], [d + 0.9, YT[e] + 0.5]]))
+    d = 0 if ini else overhang(ch, c)
+    if d:
+        shift(c, -d)
+        pen(c, np.array([[0.2, YT[e] - 0.6], [d + 0.9, YT[e] + 0.5]]))
     if e == "l" and not ini:
         q = np.where(band(c, -3, 9).any(0))[0]
         if len(q):

@@ -59,8 +59,11 @@ def job(ch):
                     continue  # same shape for every context
                 done[k] = 1
                 out[n + ("" if f == "m" else "." + f)] = to_glyph(c, a, 29 if low else 0)
-        if ch in INI:
-            for i, v in enumerate(variants(ch, xsize(ch), INI[ch])):
+        first = variants(ch, xsize(ch), INI[ch]) if ch in INI else []
+        if low and not first and any(overhang(ch, v) for v in V):
+            first = V  # no word-initial samples: the ordinary ones, without the stroke that comes from the previous letter
+        if first:
+            for i, v in enumerate(first):
                 F = lower(ch, v, np.random.RandomState(seed(ch, i, "ini")), True)
                 n = f"{nm(ch)}.i{i}"
                 done = {}
@@ -451,7 +454,7 @@ if __name__ == "__main__":
     fea.append("lookup TORE { " + " ".join(f"sub {a} by {a}.e;" for a in ra) + " } TORE;")
     fea.append(f"@RA=[{' '.join(ra)}]; lookup ROMEND {{ ignore sub @RA' @RA; sub @RA' lookup TORE; }} ROMEND;")
     # first letter of a word, or after a letter that does not join: take a sample without an entry stroke
-    I0 = [(V(nm(c), i), f"{nm(c)}.i{i}") for c in INI for i in range(NV) if f"{nm(c)}.i{i}" in GL]
+    I0 = [(V(nm(c), i), f"{nm(c)}.i{i}") for c in lets for i in range(NV) if f"{nm(c)}.i{i}" in GL]
     if I0:
         LK.append("INI")
         fea.append("lookup TOINI { " + " ".join(f"sub {a} by {b};" for a, b in I0) + " } TOINI;")
