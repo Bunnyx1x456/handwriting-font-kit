@@ -40,6 +40,7 @@ Sample numbers never change: new photos only append samples, so an existing sele
 - Strokes break where they cross a printed line. Most gaps are bridged; add the rest with `TOUCH`.
 - Letters with a tail get their baseline from the height of the other letters. If one jumps, give its row a `base`.
 - Word-initial forms (`INI`) must have nothing drawn before the letter. A letter with a wide crossbar, such as `t`, gets these forms from its ordinary samples if none are chosen.
+- Joining strokes are drawn by the font, not copied from the samples. They are cut off samples taken from words; if an isolated letter was written with such a stroke, add its number to `TRIM`. The last letter of a word keeps its own ending and gets no stroke after it.
 - One bad alternate shows up in every paragraph: three good ones beat six mixed ones.
 
 ## 4. How the font is organised

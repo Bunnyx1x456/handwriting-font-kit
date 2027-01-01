@@ -50,6 +50,8 @@ DX = {"l": 4.5, "m": 9.5, "h": 14.0}
 class C:
     """binary canvas, S px per unit; origin col ox, baseline row oy"""
 
+    last = True  # the sample ends freely: written alone or at the end of a word, not cut from the middle of one
+
     def __init__(s, m, ox, oy):
         s.m = m
         s.ox = ox
@@ -291,6 +293,88 @@ def find_exit(c, lo, hi, mode):
     return (xe - c.ox) / S, ye, out, len(tr) / S
 
 
+def holes(m):
+    return cv2.connectedComponents((~m).astype(np.uint8), connectivity=4)[0] - 2
+
+
+def free_end(c, body):
+    """True if what was cut off was the end of a stroke; a piece bitten out of the letter touches the rest on two sides"""
+    cut = cv2.dilate((c.m & ~body.m).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    n, _, st, _ = cv2.connectedComponentsWithStats((cut & body.m).astype(np.uint8), connectivity=8)
+    return (st[1:, 4] > S).sum() <= 1 and holes(body.m) >= holes(c.m)
+
+
+def cut_exit(c):
+    """Erase the stroke to the next letter that leaves from the side of the letter (р, у, д in a sample taken from a word)"""
+    r0 = max(0, int(c.oy - 26 * S))
+    B = c.m[r0 : int(c.oy - S)]
+    cols = np.where(B.any(0))[0]
+    tr = []
+    for x in range(cols.max(), 0, -1) if len(cols) else ():
+        rr = runs(B[:, x])
+        if not rr:
+            break
+        a, b = min(rr, key=lambda t: abs(sum(t) / 2 - tr[-1][3])) if tr else rr[-1]
+        if b - a > 1.7 * PEN * S or tr and abs((a + b) / 2 - tr[-1][3]) > 1.2 * S:
+            break
+        tr.append((x, a, b, (a + b) / 2))
+    if len(tr) < 2.5 * S:
+        return c
+    m = c.m.copy()
+    for x, a, b, _ in tr:
+        m[r0 + a - 1 : r0 + b + 1, x] = False
+    q = C(m, c.ox, c.oy)
+    return q if free_end(c, q) else c
+
+
+def find_tip(c, lo, hi=15):
+    """End of a hook too short to be traced: the rightmost ink near the writing line, unless it belongs to a taller stroke"""
+    r0 = int(c.oy - hi * S)
+    B = c.m[r0 : int(c.oy - lo * S)]
+    cols = np.where(B.any(0))[0]
+    if not len(cols):
+        return None
+    x = int(cols.max() - 0.3 * PEN * S)
+    a, b = max(runs(B[:, x]), key=lambda t: t[1], default=(0, 0))
+    return ((x - c.ox) / S, (c.oy - r0 - (a + b) / 2) / S) if a > S else None
+
+
+def cut_entry(ch, c):
+    """Erase the stroke that comes from the previous letter: follow it from the left up to the body or to its highest point"""
+    if EN.get(ch) not in ("m", "h"):
+        return c  # л, м, я begin with a hook of their own
+    r0, low = max(0, int(c.oy - 31 * S)), int(c.oy - 14 * S)
+    B = c.m[r0 : int(c.oy + 3 * S)]
+    cols = np.where(c.m[low : int(c.oy + 3 * S)].any(0))[0]  # it starts in the lower half; a serif on top is not followed
+    if not len(cols):
+        return c
+    tr = []
+    for x in range(cols.min(), cols.max() + 1):
+        rr = runs(B[:, x])
+        if not rr:
+            break
+        a, b = min(rr, key=lambda t: abs(sum(t) / 2 - tr[-1][3])) if tr else max(rr, key=lambda t: t[1])
+        mid, k = (a + b) / 2, min(len(tr), S)
+        slope = (tr[-1][3] - tr[-k][3]) / (k - 1) if k > 2 else 0  # the steeper the stroke, the taller its column
+        if (b - a) / np.hypot(1, slope) > 2 * PEN * S or tr and abs(mid - tr[-1][3]) > (1.2 + abs(slope) / 3) * S:
+            break
+        if tr and mid > min(t[3] for t in tr) + 0.6 * S or EN[ch] == "h" and mid < c.oy - r0 - (YT["h"] + 2) * S:
+            break
+        tr.append((x, a, b, mid))
+    if len(tr) < 2.5 * S or tr[0][3] - min(t[3] for t in tr) < 2 * S:
+        return c  # nothing there, or a stroke that does not rise: a part of the letter
+    m = c.m.copy()
+    for x, a, b, _ in tr[: len(tr) - int(0.4 * PEN * S)]:
+        m[r0 + a - 1 : r0 + b + 1, x] = False
+    n, l, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
+    for k in range(1, n):
+        if st[k, 4] < S * S * 4 and st[k, 1] > c.oy - 24 * S:
+            m[l == k] = False
+    if m.sum() < 0.6 * c.m.sum() or holes(m) < holes(c.m):
+        return c
+    return C(m, c.ox, c.oy)
+
+
 def bez(c, P, w=PEN):
     t = np.linspace(0, 1, 40)[:, None]
     P = np.array(P, float)
@@ -320,8 +404,10 @@ def overhang(ch, c):
 
 
 def lower(ch, c, rng, ini=False):
-    """returns dict form-> (canvas, advance px)"""
+    """returns dict form-> (canvas, advance px). Forms m, l, h reach for the next letter. Form f ends the word: the letter as it
+    was written, with nothing drawn after it; only a sample cut out of a word gets a short tail where its stroke was cut."""
     e = EN.get(ch, "m")
+    end = c.last
     c = crop(c, 34)
     lx = left(c, ZL[e])
     shift(c, lx)  # origin at entry ink
@@ -348,22 +434,30 @@ def lower(ch, c, rng, ini=False):
     F = {}
     bodyR = lambda q, a, b: right(q, a, b) if right(q, a, b) is not None else 0
     if ex == "N":
+        got = None if end else find_exit(c, 1, 26, "O")
+        if got is not None and got[3] > 2.5:
+            c = got[2]  # the stroke to the next letter was cut out of a word together with this one
         adv = max(bodyR(c, 0, 29), bodyR(c, 8, 20)) + 2.0
         for f in "mlhf":
             F[f] = (c, adv)
         return F
     if ex == "B":
-        got = next(
-            (g for g in (find_exit(c, -9 if ch in "дузфgyц" else -6, h, "B") for h in (24, 15, 9)) if g is not None),
-            None,
-        )
-        if got is None:
-            xe = bodyR(c, -3, 6)
-            ye = 1.5
-            body = c
-            L = 0
-        else:
+        lo = -9 if ch in "дузфgyц" else -6
+        got = next((g for g in (find_exit(c, lo, h, "B") for h in (24, 15, 9)) if g is not None), None)
+        if got is not None and got[1] <= 5 and free_end(c, got[2]):
             xe, ye, body, L = got
+        else:  # no exit stroke that reaches the line: cutting would break the letter
+            if not end:
+                c = cut_exit(c)
+            body, tip = c, find_tip(c, lo)
+            if tip:
+                xe, ye = tip
+            elif holes(c.m) > 0:
+                ex = "O"  # joined from the side of its bowl
+            else:
+                adv = bodyR(c, -8, 30) + 2.0
+                return {f: (c, adv) for f in "mlhf"}  # y without a loop: nothing to join with
+    if ex == "B":
         up = bodyR(body, 7, 30)
         for f in "mlh":
             q = C(body.m.copy(), c.ox, c.oy)
@@ -379,6 +473,9 @@ def lower(ch, c, rng, ini=False):
             else:
                 bez(q, [(xe, ye), (xe + 0.38 * dx, ye + 0.02 * dy), (xe + 0.68 * dx, ye + 0.48 * dy), (xe + dx, yt)])
             F[f] = (q, adv)
+        if end or body is c:
+            F["f"] = (C(c.m.copy(), c.ox, c.oy), bodyR(c, -8, 30) + 2.2)
+            return F
         q = C(body.m.copy(), c.ox, c.oy)
         tl = rng.uniform(5, 7.5)
         bez(q, [(xe, ye), (xe + 0.4 * tl, ye), (xe + 0.75 * tl, ye + 0.25 * tl), (xe + tl, ye + 0.55 * tl)])
@@ -419,6 +516,7 @@ def lower(ch, c, rng, ini=False):
 
 
 def upper(ch, c, rng):
+    end = c.last
     c = crop(c, 34)
     lx = left(c, [(0, 30)])
     shift(c, lx - 1.0)
@@ -437,6 +535,8 @@ def upper(ch, c, rng):
     got = (
         next((g for g in (find_exit(c, -8, h, "B") for h in (22, 14, 9)) if g is not None), None) if ex == "B" else None
     )
+    if got is not None and got[1] <= 9 and (got[1] > 5 or not free_end(c, got[2])):
+        got = None  # no exit stroke that reaches the line: join without cutting
     if ex == "B" and got is not None:
         xe, ye, body, L = got
         if ye > 9:  # not a real bottom exit
@@ -466,7 +566,7 @@ def upper(ch, c, rng):
         bez(q, [(xe, ye), (xe + 0.38 * dx, ye + 0.02 * dy), (xe + 0.68 * dx, ye + 0.48 * dy), (xe + dx, yt)])
         F[f] = (q, adv)
     q = C(body.m.copy(), c.ox, c.oy)
-    if ex == "B" and got is None:
+    if ex == "B" and (got is None or end):
         F["f"] = (c, advN)
     elif ex == "B":
         tl = rng.uniform(5, 7)
@@ -540,7 +640,12 @@ def variants(ch, sizes, L=None):
     ids = [ALPHA[i] if isinstance(i, str) else i for i in L][:NV]
     res = []
     for i in ids:
-        res.append(sizes(i))
+        c = sizes(i)
+        joined = [i in TRIM or i not in KEEP and not SAM[i].get(k, True) for k in ("first", "last")]
+        if joined[0] and ch in EN:
+            c = cut_entry(ch, c)
+        c.last = not joined[1]
+        res.append(c)
     j = 0
     while len(res) < NV:
         big = ch in ucC + ucL
@@ -553,6 +658,7 @@ def variants(ch, sizes, L=None):
                 1.15 if big else 0.85,
             )
         )
+        res[-1].last = res[j % len(ids)].last
         j += 1
     for c in res:  # specks: drop them, but keep (and firm up) the dots of i, ї, j
         n, l, st, ce = cv2.connectedComponentsWithStats(c.m.astype(np.uint8), connectivity=8)

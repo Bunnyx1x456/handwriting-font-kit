@@ -13,4 +13,5 @@
 # CROP[12] = 33                          drop everything right of 33;     BOT[12] = 9     drop everything 9 below the baseline
 # CLOSE[12] = 1.6                        close gaps up to 1.6;            CRUMB[12] = 9   drop pieces smaller than 9
 # MAIN.add(12)                           keep the largest piece only;     NOBR.add(12)    do not bridge gaps
+# TRIM.add(12)                           cut off the strokes to the neighbours;  KEEP.add(12)  leave them in a sample from a word
 # SHEAR[12] = -.17                       change the slant;  SCALE[12] = 1.1  size;  FAT.add(12)  keep the stroke width
