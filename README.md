@@ -58,8 +58,8 @@ To build a font from your own handwriting, follow [docs/guide.md](docs/guide.md)
 
 | | Demo (synthetic) | Reference build (private dataset) |
 |---|---|---|
-| Text font | 3,949 glyphs, 338 characters | 3,666 glyphs, 339 characters |
-| Math font | 4,700 glyphs, 1,397 characters | 4,417 glyphs, 1,398 characters |
+| Text font | 4,291 glyphs, 338 characters | 3,666 glyphs, 339 characters |
+| Math font | 5,042 glyphs, 1,397 characters | 4,417 glyphs, 1,398 characters |
 | OpenType Sanitizer | passes | passes |
 
 The reference build uses about 1,770 samples cut from real pages. Its matrices, fractions and brackets were checked in Microsoft Word.
