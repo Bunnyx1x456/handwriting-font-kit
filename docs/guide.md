@@ -46,7 +46,11 @@ Sample numbers never change: new photos only append samples, so an existing sele
 ## 4. How the font is organised
 
 - 31 px per grid cell, 6 raster px per unit. Letters are processed upright (shear `K`) and slanted again in the last step.
-- `EX` in `glyphs.py` says where a letter ends (`B` bottom, `O` side of a bowl, `N` no join), `EN` where it begins (`l`, `m`, `h`).
+- `EX` in `glyphs.py` says where a letter ends (`B` bottom, `O` side of a bowl, `T` top right, `L` the loop of its tail, `N` no join), `EN` where it begins (`l`, `m`, `h`).
+  A join goes to the place where the first stroke of the next letter starts, the way a pen moves: to the top of `i` or `к`, to the side of `a` or `о`, under the crossbar of `t`.
+  The beginning of that stroke is cut off and drawn again together with the join (`lead_in()`), so the two run into each other without a bump.
+  Letters that end at the bottom are moved up or down a little so that their last turn is on the line, where the join runs.
+  The letters in `LOOP` (`у`, `д`, `р`, `з`, `ф`, `ц`, `щ`, `f`, `j`, `p`, `y`) get a loop instead of the tail they were written with, also at the end of a word. The loop of `р` and `p` is narrow, in line with the stem. A letter written without a tail stays as it is.
   Forms `.l`, `.h`, `.f` hold the exit for a low, high or missing next letter; `lower()` draws the stroke. Adapt these tables to another hand.
 - `XIX` or `IV` typed as letters become Roman numerals, and `√` extends its bar over the number or bracket that follows.
 

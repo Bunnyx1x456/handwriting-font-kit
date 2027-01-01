@@ -54,20 +54,62 @@ def shape(ch, f):
     return (sk | dots), (20 - b[0], 20 - b[1])
 
 
+def cursive(ch, f):
+    """Letters a quick hand writes in one stroke, unlike the printed italic: у, y, д, з with a long tail, ґ with its foot to the left,
+    б with the tail from the right side of its bowl, р open at the bottom like п"""
+    s, (ox, oy) = shape({"у": "и", "y": "u", "д": "а"}.get(ch, ch), f)
+    n = int(f.size)
+    s = np.pad(s, n)
+    ox, oy = ox + n, oy + n
+    u = -f.getbbox("x", anchor="ls")[1] / 23  # px in 1/23 of the height of x
+    ys, xs = np.where(s)
+    Y = (oy - ys) / u
+    X = (xs - ox) / u - 0.3 * Y  # upright
+    if ch == "ґ":
+        keep = Y > 99
+        foot, bar = [(-5.5, 2.6), (-4, 0.6), (-2, 0.4), (-0.8, 2.5), (0.2, 7), (1.5, 23.5)], [(1.5, 23.5), (3, 19.6), (7, 19), (12, 19.6), (13, 26)]
+        new = [foot, bar]
+    elif ch == "б":
+        keep = Y > 99
+        a = np.radians(np.arange(40, 371, 15))
+        bowl = np.stack([8 + 7.6 * np.cos(a), 11 + 11 * np.sin(a)], 1)
+        tail = [(15, 15.5), (13.4, 19.6), (10.8, 23.4), (8, 26.8), (6.2, 30), (6.3, 33), (8.6, 35.2), (12.4, 36), (16.8, 35.6), (21.2, 34.5)]
+        new = [[*bowl, *tail]]
+    elif ch == "р":
+        keep = Y > 99
+        arch = [(0, 5), (0.5, 10), (2.3, 16), (5, 20.6), (8, 22.3), (10.6, 20.8), (11.3, 17), (11.2, 11), (11.2, 5), (12.2, 1.4), (14.4, 0.3), (17, 3)]
+        new = [[(0, 24), (0, -14.5)], arch]
+    else:
+        y = 6 if ch == "з" else 4
+        a = X[abs(Y - y - 3) < 1.5].max()
+        keep = Y > y if ch == "з" else (Y > y) & ((X < a + 1.5) | (Y > 14)) | (X < a - 2.5)
+        new = [[(a, y + 2), (a, y - 1), (a - 0.3, -4), (a - 0.6, -10), (a - 2, -13), (a - 4.5, -13.6), (a - 6.5, -12)]]
+    s[:] = False
+    s[ys[keep], xs[keep]] = True
+    g = s.astype(np.uint8)
+    for q in new:
+        q = np.array(q, float)
+        t = np.linspace(0, len(q) - 1, 300)
+        v = np.stack([np.interp(t, np.arange(len(q)), q[:, i]) for i in (0, 1)], 1)
+        v = np.stack([np.convolve(np.pad(v[:, i], 20, "edge"), np.ones(41) / 41, "valid") for i in (0, 1)], 1)
+        cv2.polylines(g, [np.int32(np.stack([ox + (v[:, 0] + 0.3 * v[:, 1]) * u, oy - v[:, 1] * u], 1))], False, 1)
+    return g > 0, (ox, oy)
+
+
 _C = {}
 
 
 def stamp(A, ch, x, y, f, k=1.0):
     """draw ch with its writing line at y (px of the photo), shaken"""
     if (ch, id(f)) not in _C:
-        _C[ch, id(f)] = shape(ch, f)
+        _C[ch, id(f)] = (cursive if ch in "уyдзґбр" else shape)(ch, f)
     s, (ox, oy) = _C[ch, id(f)]
     h, w = s.shape
     a = R.uniform(-0.03, 0.03)
     sx, sy = 0.5 * k * R.uniform(0.95, 1.05), 0.5 * k * R.uniform(0.95, 1.05)
     sh = R.uniform(-0.05, 0.05)
     W = np.float32([[sx, sh, 60 - ox * sx - oy * sh], [a, sy, 140 - ox * a - oy * sy]])
-    n = lambda: cv2.GaussianBlur(R.normal(0, 1, (260, 320)).astype(np.float32), (0, 0), 12) * 22 * Z / 1.4
+    n = lambda: cv2.GaussianBlur(R.normal(0, 1, (260, 320)).astype(np.float32), (0, 0), 12) * 13 * Z / 1.4
     ys, xs = np.where(s)
     X = W[0, 0] * xs + W[0, 1] * ys + W[0, 2]
     Y = W[1, 0] * xs + W[1, 1] * ys + W[1, 2]

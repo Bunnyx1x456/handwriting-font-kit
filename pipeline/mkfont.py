@@ -60,7 +60,7 @@ def job(ch):
                 done[k] = 1
                 out[n + ("" if f == "m" else "." + f)] = to_glyph(c, a, 29 if low else 0)
         first = variants(ch, xsize(ch), INI[ch]) if ch in INI else []
-        if low and not first and any(overhang(ch, v) for v in V):
+        if low and not first and (EN[ch] in "hl" or any(overhang(ch, v) for v in V)):
             first = V  # no word-initial samples: the ordinary ones, without the stroke that comes from the previous letter
         if first:
             for i, v in enumerate(first):
