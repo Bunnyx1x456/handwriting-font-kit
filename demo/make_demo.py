@@ -12,25 +12,27 @@ from skimage.morphology import skeletonize
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "demo_project"))
+sys.path.insert(0, os.path.join(HERE, "..", "pipeline"))
+from osdep import find_font, imwrite
+
+LETTERS = "AaЯяЇїҐґ09"
 CAND = ["LiberationSerif-Italic.ttf", "DejaVuSerif-Italic.ttf", "DejaVuSans-Oblique.ttf", "timesi.ttf"]
-FT = (
-    sys.argv[2]
-    if len(sys.argv) > 2
-    else next(
-        f
-        for f in CAND
-        if (lambda f: (lambda: ImageFont.truetype(f, 10)))
-        and __import__("subprocess")
-        .run([sys.executable, "-c", f"from PIL import ImageFont;ImageFont.truetype({f!r},10)"], capture_output=True)
-        .returncode
-        == 0
-    )
-)
+SIGNS = ".,!?:;\"'’+=-−/<>≤≥≠≈~*%&@№√∑∞→←⇒πφθμνγσωψξυβΩ∆"
+
+
+def installed(name):
+    try:
+        return bool(ImageFont.truetype(name, 10))
+    except OSError:
+        return False
+
+
+FT = sys.argv[2] if len(sys.argv) > 2 else next(filter(installed, CAND), None) or find_font(LETTERS)[0]
 R = np.random.RandomState(4)
 P = 44
 U = 31
 Z = P / U
-SY = ImageFont.truetype("DejaVuSans.ttf", int(46 * Z * 2))  # P: px per square in the 'photo'
+SY = ImageFont.truetype(find_font(SIGNS)[0], int(46 * Z * 2))  # P: px per square in the 'photo'
 F = ImageFont.truetype(FT, int(62 * Z * 2))
 
 
@@ -109,7 +111,7 @@ def photo(im, A, fn, persp=False):
         im = cv2.warpPerspective(im, M, (w, h), borderValue=(90, 110, 120))
         q = np.float32([[P, P], [w - P, P], [w - P, h - P], [P, h - P]]).reshape(-1, 1, 2)
         C = [(round(float(a), 1), round(float(b), 1)) for a, b in cv2.perspectiveTransform(q, M)[:, 0]]
-    cv2.imwrite(os.path.join(OUT, "photos", fn), np.clip(im, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+    imwrite(os.path.join(OUT, "photos", fn), np.clip(im, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
     return C
 
 
@@ -126,7 +128,7 @@ J = [
     ("C", la, 7, 2, F),
     ("D", la.upper(), 6, 3, F),
     ("E", "0123456789", 12, 2, F),
-    ("G", ".,!?:;\"'’+=-−/<>≤≥≠≈~*%&@№√∑∞→←⇒πφθμνγσωψξυβΩ∆", 7, 3, SY),
+    ("G", SIGNS, 7, 3, SY),
 ]
 for pg, chs, n, step, f in J:
     nx = int(n * (3 if step == 3 else 2.4)) + 4
@@ -148,7 +150,6 @@ for pg, chs, n, step, f in J:
     C = photo(im, A, pg + ".jpg", per)
     PG[pg] = f"dict(file='{pg}.jpg'" + (f", corners={C}, squares=({nx-2},{ny-2}), margin=1." if per else "") + ")"
 # brackets: pairs, 2 to 10 squares high
-sys.path.insert(0, os.path.join(HERE, "..", "pipeline"))
 os.environ["FONT_PROJECT"] = OUT
 import drawn
 
@@ -217,4 +218,9 @@ open(OUT + "/layout.py", "w", encoding="utf8").write(
     + "]\n"
 )
 open(OUT + "/selection.py", "w").write("")
-print("demo project:", OUT, "font", FT, "- now: FONT_PROJECT=" + OUT + " python3 pipeline/build.py")
+print("demo project:", OUT, "font", FT)
+print("now:")
+if os.name == "nt":
+    print(f'  $env:FONT_PROJECT = "{OUT}"\n  python pipeline/build.py')
+else:
+    print(f"  FONT_PROJECT='{OUT}' python3 pipeline/build.py")

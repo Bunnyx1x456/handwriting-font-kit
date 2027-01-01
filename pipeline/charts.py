@@ -1,10 +1,10 @@
 """Charts of all variants of the finished font -> out/alternates_*.png"""
 
-import cairocffi as cairo
 import math
 import cfg
 from fontTools.ttLib import TTFont
 from fontTools.pens.basePen import BasePen
+from osdep import cairo, find_font
 
 F = TTFont(cfg.TTF)
 gs = F.getGlyphSet()
@@ -43,7 +43,7 @@ def chart(chars, out, title, cols=3, size=92, nv=6, ini=False):
     c = cairo.Context(s)
     c.set_source_rgb(1, 1, 1)
     c.paint()
-    c.select_font_face("DejaVu Sans")
+    c.select_font_face(find_font(title, cfg.LABEL_FONT)[1])
     c.set_font_size(24)
     c.set_source_rgb(0.2, 0.2, 0.2)
     c.move_to(18, 36)
@@ -72,6 +72,7 @@ def chart(chars, out, title, cols=3, size=92, nv=6, ini=False):
         c.set_font_size(24)
         c.set_source_rgb(0.45, 0.45, 0.45)
         c.move_to(x0 + 10, base)
+        c.select_font_face(find_font(ch, cfg.LABEL_FONT)[1])
         c.show_text(ch)
         for v in range(nv):
             n = "uni%04X.i%d" % (ord(ch), v) if ini else "uni%04X" % ord(ch) + (f".v{v}" if v else "")

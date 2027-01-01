@@ -6,10 +6,8 @@ usage: python3 pipeline/figures.py [letter]      (run it after build.py)
 import os
 import sys
 
-import cairocffi as cairo
 import cv2
 import numpy as np
-import uharfbuzz as hb
 from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
 from PIL import Image
@@ -17,6 +15,8 @@ from PIL import Image
 import cfg
 from desk import S, fld
 from glyphs import SAM, SEL
+from osdep import cairo, find_font, imread
+from preview import shape
 
 OUT = os.path.join(cfg.KIT, "docs", "img")
 INK, MUTED, LINE = (0.12, 0.14, 0.19), (0.42, 0.45, 0.50), (0.88, 0.89, 0.91)
@@ -52,7 +52,7 @@ def canvas(w, h):
 
 
 def label(ctx, text, x, y, size=17, color=MUTED, center=False):
-    ctx.select_font_face("DejaVu Sans")
+    ctx.select_font_face(find_font(text, cfg.LABEL_FONT)[1])
     ctx.set_font_size(size)
     ctx.set_source_rgb(*color)
     ctx.move_to(x - ctx.text_extents(text)[4] / 2 if center else x, y)
@@ -73,20 +73,6 @@ def glyph(ctx, name, x, y, scale, color=INK, stroke=None):
     ctx.restore()
 
 
-def shape(text):
-    """HarfBuzz shaping: [(glyph name, x, advance), ...]"""
-    font = hb.Font(hb.Face(hb.Blob.from_file_path(cfg.TTF)))
-    buf = hb.Buffer()
-    buf.add_str(text)
-    buf.guess_segment_properties()
-    hb.shape(font, buf)
-    names, x, out = FONT.getGlyphOrder(), 0, []
-    for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
-        out.append((names[info.codepoint], x, pos.x_advance))
-        x += pos.x_advance
-    return out, x
-
-
 def paste(ctx, rgb, x, y, w, h):
     f = cfg.path("work", "panel.png")
     Image.fromarray(rgb).resize((w, h), Image.LANCZOS).save(f)
@@ -100,7 +86,7 @@ def stages(letter):
     names = ["1  photo", "2  ink density", "3  de-slanted sample", "4  quadratic outline", "5  joined in context"]
     surface, ctx = canvas(5 * side + 4 * gap + 40, side + 70)
     # position of the sample on its page, 31 units per grid cell
-    q, photo = fld(s["pg"]), cv2.cvtColor(cv2.imread(cfg.path("work", "pg", s["pg"] + ".png")), cv2.COLOR_BGR2RGB)
+    q, photo = fld(s["pg"]), cv2.cvtColor(imread(cfg.path("work", "pg", s["pg"] + ".png")), cv2.COLOR_BGR2RGB)
     r = next(r for r in cfg.layout()["ROWS"] if r["pg"] == s["pg"] and r["ch"] == letter)
     half, cx, cy = 38, int(s["x"]), int(np.mean(r["y"]))
     x0, y0 = max(0, cx - half), max(0, cy - half)

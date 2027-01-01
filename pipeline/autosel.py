@@ -8,7 +8,8 @@ import store
 import cv2
 import pickle
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from osdep import label_font
+from PIL import Image, ImageDraw
 
 S = 6
 K = cfg.SLANT
@@ -56,8 +57,7 @@ def slanted(m, z):
 
 
 def review(chs, fn, A, W=16, cw=88, chh=104):
-    F1 = ImageFont.truetype(cfg.LABEL_FONT, 11)
-    F2 = ImageFont.truetype(cfg.LABEL_FONT, 22)
+    F1 = label_font("0123456789", 11, cfg.LABEL_FONT)
     R = []
     for c in chs:
         I = [i for i, s in enumerate(SA) if s["ch"] == c]
@@ -67,7 +67,7 @@ def review(chs, fn, A, W=16, cw=88, chh=104):
     im = Image.new("RGB", (34 + W * cw, len(R) * chh), "white")
     d = ImageDraw.Draw(im)
     for r, (c, I) in enumerate(R):
-        d.text((5, r * chh + 34), c, font=F2, fill=(40, 40, 40))
+        d.text((5, r * chh + 34), c, font=label_font(c, 22, cfg.LABEL_FONT), fill=(40, 40, 40))
         for k, i in enumerate(I):
             X = 34 + k * cw
             Y = r * chh

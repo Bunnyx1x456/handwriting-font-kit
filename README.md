@@ -32,13 +32,24 @@ All pictures here come from the synthetic demo: its input pages are generated fr
 
 ## Quick start
 
+Linux and macOS:
+
 ```bash
 pip install -r requirements.txt
 python3 demo/make_demo.py
 FONT_PROJECT=$PWD/demo_project python3 pipeline/build.py
 ```
 
-The run takes about two minutes and writes two `.ttf` files, `Specimen.docx` and charts of all alternates to `demo_project/out/`.
+Windows (PowerShell):
+
+```powershell
+pip install -r requirements.txt
+python demo/make_demo.py
+$env:FONT_PROJECT = "$PWD\demo_project"
+python pipeline/build.py
+```
+
+The run takes two to six minutes and writes two `.ttf` files, `Specimen.docx` and charts of all alternates to `demo_project/out/`.
 LibreOffice, Poppler, pandoc and Playwright are optional and only used to render check pictures.
 
 To build a font from your own handwriting, follow [docs/guide.md](docs/guide.md).

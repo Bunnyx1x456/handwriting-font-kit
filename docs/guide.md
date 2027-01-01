@@ -18,7 +18,7 @@ Photograph from above in daylight, without flash or hand shadow.
 
 ## 2. Steps
 
-The project folder is `project/`, or any folder given in `FONT_PROJECT`.
+The project folder is `project/`, or any folder given in `FONT_PROJECT`. On Windows type `python` instead of `python3`.
 
 | Step | Command | Check |
 |---|---|---|
@@ -59,7 +59,7 @@ Sample numbers never change: new photos only append samples, so an existing sele
 
 | Files | Role |
 |---|---|
-| `cfg.py`, `sel.py`, `store.py` | settings, selection, sample storage |
+| `cfg.py`, `sel.py`, `store.py`, `osdep.py` | settings, selection, sample storage, differences between operating systems |
 | `page.py`, `desk.py`, `rows.py`, `words.py`, `brackets.py` | photo → samples |
 | `autosel.py`, `sample.py` | first choice and inspection of samples |
 | `bridge.py`, `glyphs.py`, `symbols.py`, `basic.py`, `brk.py`, `drawn.py` | samples → outlines, joins, symbols, brackets |
