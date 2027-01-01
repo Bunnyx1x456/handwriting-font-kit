@@ -8,6 +8,7 @@ import cv2
 import pickle
 import numpy as np
 from desk import fld
+from osdep import imwrite
 from skimage.graph import route_through_array
 
 OUT = []
@@ -160,7 +161,7 @@ def sheet(chs, fn, z=1.6):
     im = np.vstack(
         [cv2.copyMakeBorder(r, 0, 0, 0, W - r.shape[1], cv2.BORDER_CONSTANT, value=(255, 255, 255)) for r in R]
     )
-    cv2.imwrite(fn, im)
+    imwrite(fn, im)
     print(fn, im.shape)
 
 

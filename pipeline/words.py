@@ -9,6 +9,7 @@ import store
 import cv2
 import numpy as np
 from desk import desk, fld, S, K, UP
+from osdep import imwrite
 
 DESC = set("рудфзцщgjpqyQ,;")
 TALL = set("вбdfhklbtії й".replace(" ", ""))
@@ -222,7 +223,7 @@ def ruler(specs, out, w=330, s=4, **kw):
                 st = cv2.copyMakeBorder(st, 0, 0, 0, w * s - st.shape[1], cv2.BORDER_CONSTANT, value=(230, 230, 230))
             rows += [st, np.full((3, w * s, 3), 90, np.uint8)]
             x += w - 20
-    cv2.imwrite(out, np.vstack(rows))
+    imwrite(out, np.vstack(rows))
     print(out, np.vstack(rows).shape)
 
 

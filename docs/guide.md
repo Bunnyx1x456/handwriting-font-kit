@@ -18,7 +18,7 @@ Photograph from above in daylight, without flash or hand shadow.
 
 ## 2. Steps
 
-The project folder is `project/`, or any folder given in `FONT_PROJECT`.
+The project folder is `project/`, or any folder given in `FONT_PROJECT`. On Windows type `python` instead of `python3`.
 
 | Step | Command | Check |
 |---|---|---|
@@ -39,13 +39,18 @@ Sample numbers never change: new photos only append samples, so an existing sele
 - Too many characters in a row: raise `gap` (a character fell apart) or `amin` (dirt). Too few: lower `gap`.
 - Strokes break where they cross a printed line. Most gaps are bridged; add the rest with `TOUCH`.
 - Letters with a tail get their baseline from the height of the other letters. If one jumps, give its row a `base`.
-- Word-initial forms (`INI`) must have nothing drawn before the letter.
+- Word-initial forms (`INI`) must have nothing drawn before the letter. A letter with a wide crossbar, such as `t`, gets these forms from its ordinary samples if none are chosen.
+- Joining strokes are drawn by the font, not copied from the samples. They are cut off samples taken from words; if an isolated letter was written with such a stroke, add its number to `TRIM`. The last letter of a word keeps its own ending and gets no stroke after it.
 - One bad alternate shows up in every paragraph: three good ones beat six mixed ones.
 
 ## 4. How the font is organised
 
 - 31 px per grid cell, 6 raster px per unit. Letters are processed upright (shear `K`) and slanted again in the last step.
-- `EX` in `glyphs.py` says where a letter ends (`B` bottom, `O` side of a bowl, `N` no join), `EN` where it begins (`l`, `m`, `h`).
+- `EX` in `glyphs.py` says where a letter ends (`B` bottom, `O` side of a bowl, `T` top right, `L` the loop of its tail, `N` no join), `EN` where it begins (`l`, `m`, `h`).
+  A join goes to the place where the first stroke of the next letter starts, the way a pen moves: to the top of `i` or `к`, to the side of `a` or `о`, under the crossbar of `t`.
+  The beginning of that stroke is cut off and drawn again together with the join (`lead_in()`), so the two run into each other without a bump.
+  Letters that end at the bottom are moved up or down a little so that their last turn is on the line, where the join runs.
+  The letters in `LOOP` (`у`, `д`, `р`, `з`, `ф`, `ц`, `щ`, `f`, `j`, `p`, `y`) get a loop instead of the tail they were written with, also at the end of a word. The loop of `р` and `p` is narrow, in line with the stem. A letter written without a tail stays as it is.
   Forms `.l`, `.h`, `.f` hold the exit for a low, high or missing next letter; `lower()` draws the stroke. Adapt these tables to another hand.
 - `XIX` or `IV` typed as letters become Roman numerals, and `√` extends its bar over the number or bracket that follows.
 
@@ -59,7 +64,7 @@ Sample numbers never change: new photos only append samples, so an existing sele
 
 | Files | Role |
 |---|---|
-| `cfg.py`, `sel.py`, `store.py` | settings, selection, sample storage |
+| `cfg.py`, `sel.py`, `store.py`, `osdep.py` | settings, selection, sample storage, differences between operating systems |
 | `page.py`, `desk.py`, `rows.py`, `words.py`, `brackets.py` | photo → samples |
 | `autosel.py`, `sample.py` | first choice and inspection of samples |
 | `bridge.py`, `glyphs.py`, `symbols.py`, `basic.py`, `brk.py`, `drawn.py` | samples → outlines, joins, symbols, brackets |

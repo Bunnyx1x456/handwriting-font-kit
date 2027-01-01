@@ -10,6 +10,7 @@ import sys
 import cfg
 import cv2
 import numpy as np
+from osdep import imwrite
 from PIL import Image, ImageOps
 from scipy.ndimage import percentile_filter
 
@@ -120,7 +121,7 @@ def prepare(k, d):
         im = cv2.resize(im, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC if s > 1 else cv2.INTER_AREA)
     q = ink(im, d.get("mode", "green"))
     np.save(cfg.path("work", "pg", k + ".npy"), q)
-    cv2.imwrite(cfg.path("work", "pg", k + ".png"), im)
+    imwrite(cfg.path("work", "pg", k + ".png"), im)
     # ruler picture: numbers are the coordinates used in layout.ROWS / WORDS / BRACKETS
     v = cv2.cvtColor((255 * np.exp(-q * 1.8)).astype(np.uint8), cv2.COLOR_GRAY2BGR)
     z = 1.4
@@ -138,7 +139,7 @@ def prepare(k, d):
         if y % 50 == 0:
             cv2.putText(v, str(y), (1, Y + 4), 0, 0.42, (0, 0, 200), 1, cv2.LINE_AA)
     f = cfg.path("work", "view", f"page_{k}.png")
-    cv2.imwrite(f, v)
+    imwrite(f, v)
     print(k, "square", round(p, 2), "px, size in units", q.shape[::-1], "slant", slant(q), "->", f)
 
 

@@ -32,13 +32,24 @@ All pictures here come from the synthetic demo: its input pages are generated fr
 
 ## Quick start
 
+Linux and macOS:
+
 ```bash
 pip install -r requirements.txt
 python3 demo/make_demo.py
 FONT_PROJECT=$PWD/demo_project python3 pipeline/build.py
 ```
 
-The run takes about two minutes and writes two `.ttf` files, `Specimen.docx` and charts of all alternates to `demo_project/out/`.
+Windows (PowerShell):
+
+```powershell
+pip install -r requirements.txt
+python demo/make_demo.py
+$env:FONT_PROJECT = "$PWD\demo_project"
+python pipeline/build.py
+```
+
+The run takes two to six minutes and writes two `.ttf` files, `Specimen.docx` and charts of all alternates to `demo_project/out/`.
 LibreOffice, Poppler, pandoc and Playwright are optional and only used to render check pictures.
 
 To build a font from your own handwriting, follow [docs/guide.md](docs/guide.md).
@@ -47,8 +58,8 @@ To build a font from your own handwriting, follow [docs/guide.md](docs/guide.md)
 
 | | Demo (synthetic) | Reference build (private dataset) |
 |---|---|---|
-| Text font | 3,949 glyphs, 338 characters | 3,666 glyphs, 339 characters |
-| Math font | 4,700 glyphs, 1,397 characters | 4,417 glyphs, 1,398 characters |
+| Text font | 4,291 glyphs, 338 characters | 3,666 glyphs, 339 characters |
+| Math font | 5,042 glyphs, 1,397 characters | 4,417 glyphs, 1,398 characters |
 | OpenType Sanitizer | passes | passes |
 
 The reference build uses about 1,770 samples cut from real pages. Its matrices, fractions and brackets were checked in Microsoft Word.

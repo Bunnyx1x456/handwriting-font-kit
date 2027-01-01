@@ -6,6 +6,7 @@ import cfg
 import cv2
 import numpy as np
 from glyphs import SAM, S
+from osdep import imwrite
 
 
 def view(ids, out, z=9, per=4, box=(-14, -32, 62, 66)):
@@ -45,7 +46,7 @@ def view(ids, out, z=9, per=4, box=(-14, -32, 62, 66)):
     while len(T) % per:
         T.append(np.full_like(T[0], 225))
     im = np.vstack([np.hstack(T[i : i + per]) for i in range(0, len(T), per)])
-    cv2.imwrite(out, im)
+    imwrite(out, im)
     print(out, im.shape)
 
 

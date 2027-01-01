@@ -8,6 +8,7 @@ import re
 import glob
 import subprocess
 import shutil
+from pathlib import Path
 import cfg
 from fontTools.ttLib import TTFont
 
@@ -94,13 +95,13 @@ def formulas(f):
     )
     w = cfg.path("work", "check", "formulas.html")
     open(w, "w", encoding="utf8").write(
-        f'<meta charset=utf-8><style>@font-face{{font-family:M;src:url("file://{cfg.MTTF}")}}body{{margin:20px;color:#{cfg.INK};width:900px}}math{{font-family:M;font-size:26pt;margin:8px 26px 8px 0}}mtd{{padding:0 6pt!important}}</style>'
+        f'<meta charset=utf-8><style>@font-face{{font-family:M;src:url("{Path(cfg.MTTF).as_uri()}")}}body{{margin:20px;color:#{cfg.INK};width:900px}}math{{font-family:M;font-size:26pt;margin:8px 26px 8px 0}}mtd{{padding:0 6pt!important}}</style>'
         + "".join(cv(m) for m in M)
     )
     with sync_playwright() as pl:
         b = pl.chromium.launch()
         g = b.new_page(viewport=dict(width=960, height=700))
-        g.goto("file://" + w)
+        g.goto(Path(w).as_uri())
         g.wait_for_timeout(500)
         o = cfg.path("work", "view", "formulas.png")
         g.screenshot(path=o, full_page=True)

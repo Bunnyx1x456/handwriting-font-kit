@@ -32,13 +32,24 @@
 
 ## Швидкий старт
 
+Linux і macOS:
+
 ```bash
 pip install -r requirements.txt
 python3 demo/make_demo.py
 FONT_PROJECT=$PWD/demo_project python3 pipeline/build.py
 ```
 
-Запуск триває близько двох хвилин. У `demo_project/out/` з'являться два `.ttf`, `Specimen.docx` і таблиці всіх варіантів. Шрифт із власного почерку: [docs/guide.md](docs/guide.md).
+Windows (PowerShell):
+
+```powershell
+pip install -r requirements.txt
+python demo/make_demo.py
+$env:FONT_PROJECT = "$PWD\demo_project"
+python pipeline/build.py
+```
+
+Запуск триває від двох до шести хвилин. У `demo_project/out/` з'являться два `.ttf`, `Specimen.docx` і таблиці всіх варіантів. Шрифт із власного почерку: [docs/guide.md](docs/guide.md).
 
 ## Що враховано у Word
 
